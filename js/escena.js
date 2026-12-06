@@ -43,19 +43,31 @@
 
   // ------------------------------------------------------------ disposición
   const L = (Es.layout = {});
+  // márgenes seguros del sistema (muescas, barra de gestos, barras de la app que
+  // se dibujan encima): los da CSS con env(safe-area-inset-*)
+  function zonasSeguras() {
+    try {
+      const cs = getComputedStyle(document.documentElement);
+      return ['t', 'r', 'b', 'l'].map(function (k) { return parseFloat(cs.getPropertyValue('--sa-' + k)) || 0; });
+    } catch (_) { return [0, 0, 0, 0]; }
+  }
+
   function calcularZonas() {
     const vertical = H > W * 1.05;
     const m = Math.min(W, H);
+    const sa = zonasSeguras();
+    L.sa = sa;
     L.vertical = vertical;
     L.rMov = U.clamp(m * (vertical ? 0.105 : 0.115), 38, 72);
     L.rGarra = U.clamp(m * (vertical ? 0.15 : 0.16), 52, 100);
     const pad = Math.max(18, m * 0.045);
     // márgenes seguros (muescas / barra de gestos)
-    const sb = vertical ? Math.max(pad, H * 0.03) : pad;
+    const sb = (vertical ? Math.max(pad, H * 0.03) : pad) + sa[2];
+    const pl = pad + sa[3], pr = pad + sa[1], pt = pad + sa[0];
     L.movY = H - sb - L.rMov;
-    L.izqX = pad + L.rMov;
+    L.izqX = pl + L.rMov;
     L.derX = L.izqX + L.rMov * 2 + Math.max(14, m * 0.03);
-    L.garraX = W - pad - L.rGarra;
+    L.garraX = W - pr - L.rGarra;
     L.garraY = H - sb - L.rGarra;
     const B_In = B.In.zonas;
     B_In.mover = { x1: Math.min(W * 0.5, L.derX + L.rMov * 1.9), y0: vertical ? H * 0.5 : H * 0.38, medio: (L.izqX + L.derX) / 2 };
@@ -63,9 +75,9 @@
     const rb = U.clamp(m * 0.045, 18, 26);
     L.rBoton = rb;
     L.botones = [
-      { id: 'pausa', x: W - pad - rb, y: pad + rb, r: rb + 6, accion: function () { B.Juego.alternarPausa(); } },
-      { id: 'sonido', x: W - pad - rb * 3.4, y: pad + rb, r: rb + 6, accion: function () { B.Audio.alternar(); } },
-      { id: 'pantalla', x: W - pad - rb * 5.8, y: pad + rb, r: rb + 6, accion: pantallaCompleta },
+      { id: 'pausa', x: W - pr - rb, y: pt + rb, r: rb + 6, accion: function () { B.Juego.alternarPausa(); } },
+      { id: 'sonido', x: W - pr - rb * 3.4, y: pt + rb, r: rb + 6, accion: function () { B.Audio.alternar(); } },
+      { id: 'pantalla', x: W - pr - rb * 5.8, y: pt + rb, r: rb + 6, accion: pantallaCompleta },
     ];
     if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) L.botones.pop();
     B_In.botones = L.botones;
@@ -231,16 +243,17 @@
 
   function dibujarHUD() {
     const J = B.Juego, m = Math.min(W, H);
-    const pad = Math.max(14, m * 0.035);
+    const sa = L.sa || [0, 0, 0, 0];
+    const pad = Math.max(14, m * 0.035) + sa[3], padT = Math.max(14, m * 0.035) + sa[0];
     const t1 = U.clamp(m * 0.07, 22, 40);
     const pop = 1 + 0.25 * J.popPuntos;
     ctx.save();
-    ctx.translate(pad, pad + t1 * 0.6);
+    ctx.translate(pad, padT + t1 * 0.6);
     ctx.scale(pop, pop);
     txt(String(J.puntos), 0, 0, Math.round(t1), '#ffe2b0');
     ctx.restore();
     const t2 = Math.round(t1 * 0.48);
-    let y = pad + t1 * 1.35;
+    let y = padT + t1 * 1.35;
     if (J.combo > 1) {
       const c = Math.min(1, J.combo / 10);
       txt('x' + J.combo + ' combo', pad, y, t2 + 2, 'rgb(255,' + Math.round(200 - 120 * c) + ',' + Math.round(110 - 90 * c) + ')');
