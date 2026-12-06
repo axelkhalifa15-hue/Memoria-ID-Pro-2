@@ -130,6 +130,8 @@
       }
     });
     const fin = function (e) {
+      // en pantallas táctiles el navegador solo concede permiso de audio al levantar el dedo
+      if (e.type === 'pointerup' && B.Audio) B.Audio.desbloquear();
       if (!In.punteros.has(e.pointerId)) return;
       In.punteros.delete(e.pointerId);
       recomputar();
@@ -138,6 +140,7 @@
     el.addEventListener('pointercancel', fin);
     el.addEventListener('lostpointercapture', fin);
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    addEventListener('touchend', function () { if (B.Audio) B.Audio.desbloquear(); }, { passive: true });
 
     const MAPA = { arrowleft: 'izq', a: 'izq', arrowright: 'der', d: 'der', ' ': 'garra', j: 'garra', k: 'garra', z: 'garra', x: 'garra', enter: 'garra' };
     addEventListener('keydown', function (e) {
